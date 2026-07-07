@@ -4,39 +4,26 @@ import { useNavigate, useParams } from "react-router-dom"
 import Input from "../components/input"
 import NavBar from "../components/navbar"
 import TituloInput from "../components/titulo_input"
-import Api from "../api"
+import { createInventoryItem } from "../services/inventories"
+import { adaptInventoryItemToBackend } from "../services/adapters"
 
 export default function CadastroItem() {
-    
+
     const { register, handleSubmit, reset } = useForm()
     const navigate = useNavigate()
-    
-    const { inventoryId } = useParams() 
+
+    const { inventoryId } = useParams()
 
     function cadastrarItem(data) {
-        
-       
-        const item = {
-            name: data.name,
-            description: data.description,
-            quantity: parseInt(data.quantity), 
-            value: parseFloat(data.value),     
-            situation: data.situation,       
-            
-          
-            inventory: {
-                id: parseInt(inventoryId) 
-            }
-        }
 
-        
-        Api.post('/inventarios/itens', item)
-            .then(res => {
-                console.log("Item criado:", res.data)
+        const payload = adaptInventoryItemToBackend(data, inventoryId)
+
+        createInventoryItem(payload)
+            .then(() => {
                 alert("Item cadastrado com sucesso!")
                 reset()
-                
-                navigate(`/inventario/${inventoryId}/itens`) 
+
+                navigate(`/inventario/${inventoryId}/itens`)
             })
             .catch(err => {
                 console.error("Erro ao cadastrar item:", err)

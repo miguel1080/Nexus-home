@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { getUnit } from "../services/units";
+import { adaptUnitResponse } from "../services/adapters";
 
 
 function DetalheLinha({ label, valor }) {
@@ -24,15 +25,15 @@ export default function DetalhesUnidade() {
 
  
   useEffect(() => {
-   
-    Api.get(`/units/${id}`)
-      .then((res) => {
-        setUnidade(res.data); 
+
+    getUnit(id)
+      .then((data) => {
+        setUnidade(adaptUnitResponse(data));
       })
       .catch((err) => {
         console.error("Erro ao buscar detalhes da unidade:", err);
         alert("Não foi possível carregar os detalhes.");
-        navigate("/unidade"); 
+        navigate("/unidade");
       });
   }, [id, navigate]);
 

@@ -2,64 +2,49 @@
 import { useForm } from "react-hook-form"
 
 import { useNavigate, useParams } from "react-router-dom"
-import { useEffect, useState } from "react" 
+import { useEffect, useState } from "react"
 import Input from "../components/input"
 import NavBar from "../components/navbar"
 import TituloInput from "../components/titulo_input"
-import Api from "../api"
+import { getInventoryItem, updateInventoryItem } from "../services/inventories"
+import { adaptInventoryItemResponse, adaptInventoryItemToBackend } from "../services/adapters"
 
 export default function EditarItem() {
-    
+
     const { register, handleSubmit, reset } = useForm()
     const navigate = useNavigate()
-   
-    const { itemId } = useParams() 
-    
-    
+
+    const { itemId } = useParams()
+
+
     const [inventoryId, setInventoryId] = useState(null)
 
-  
+
     useEffect(() => {
-        
-        Api.get(`/inventarios/itens/${itemId}`)
-            .then(res => {
-               
-                reset(res.data) 
-              
-                setInventoryId(res.data.inventory.id) 
+        getInventoryItem(itemId)
+            .then(data => {
+                const adapted = adaptInventoryItemResponse(data);
+                reset(adapted)
+
+                setInventoryId(adapted.inventoryId ?? adapted.inventory?.id)
             })
             .catch(err => {
                 console.error("Erro ao buscar dados do item:", err)
                 alert("Não foi possível carregar o item para edição.")
-                navigate(-1) 
+                navigate(-1)
             })
-    }, [itemId, reset, navigate]) 
+    }, [itemId, reset, navigate])
 
 
     function atualizarItem(data) {
-        
-       
-        const itemAtualizado = {
-            id: parseInt(itemId), 
-            name: data.name,
-            description: data.description,
-            quantity: parseInt(data.quantity),
-            value: parseFloat(data.value),
-            situation: data.situation,
-            
-          
-            inventory: {
-                id: parseInt(inventoryId)
-            }
-        }
 
-        
-        Api.put('/inventarios/itens', itemAtualizado)
-            .then(res => {
-                console.log("Item atualizado:", res.data)
+        const payload = adaptInventoryItemToBackend(data, inventoryId)
+
+        updateInventoryItem(itemId, payload)
+            .then(() => {
                 alert("Item atualizado com sucesso!")
-                
-                window.location.href = `/inventario/${inventoryId}/itens`; 
+
+                navigate(`/inventario/${inventoryId}/itens`);
             })
             .catch(err => {
                 console.error("Erro ao atualizar item:", err)

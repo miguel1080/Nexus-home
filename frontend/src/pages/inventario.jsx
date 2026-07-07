@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import NavBar from "../components/navbar"
-import Api from "../api"
+import { deleteInventory, listInventories } from "../services/inventories"
+import { adaptInventoryResponse } from "../services/adapters"
 
 export default function Inventario() {
     const [inventarios, setInventarios] = useState([])
     const [selecionadoId, setSelecionadoId] = useState(null)
-    const navigate = useNavigate() 
+    const navigate = useNavigate()
 
     useEffect(() => {
         buscarInventarios()
     }, [])
 
     function buscarInventarios() {
-       
-        Api.get('/inventarios')
-            .then(res => setInventarios(res.data))
+        listInventories()
+            .then(data => {
+                const lista = Array.isArray(data) ? data : data?.content || [];
+                setInventarios(lista.map(adaptInventoryResponse))
+            })
             .catch(err => console.error("Erro ao buscar inventários:", err))
     }
 
@@ -26,26 +29,18 @@ export default function Inventario() {
         }
 
         if (window.confirm("Tem certeza que deseja excluir este inventário?")) {
-           
-            Api.delete(`/inventarios/${selecionadoId}`)
+
+            deleteInventory(selecionadoId)
                 .then(() => {
                     alert("Inventário excluído com sucesso!")
-                    setSelecionadoId(null) 
-                    buscarInventarios() 
+                    setSelecionadoId(null)
+                    buscarInventarios()
                 })
                 .catch(err => {
                     console.error("Erro ao excluir inventário:", err)
                     alert("Erro ao excluir inventário.")
                 })
         }
-    }
-
-    function handleEditar() {
-        if (!selecionadoId) {
-            alert("Por favor, selecione um inventário para editar.")
-            return
-        }
-        navigate(`/inventario/editar/${selecionadoId}`)
     }
 
     function handleEntrarInventario() {

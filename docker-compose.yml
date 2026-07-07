@@ -1,0 +1,57 @@
+services:
+  nexus-db:
+    image: postgres:16-alpine
+    container_name: nexus_database
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nexushome_db}
+      POSTGRES_USER: ${POSTGRES_USER:-nexus_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus_pass}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus_user} -d ${POSTGRES_DB:-nexushome_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - nexus_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  nexus-backend:
+    build:
+      context: ./backend
+    container_name: nexus_api
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://nexus-db:5432/${POSTGRES_DB:-nexushome_db}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-nexus_user}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-nexus_pass}
+      - APP_JWT_SECRET=${JWT_SECRET}
+      - APP_JWT_EXPIRATION=${JWT_EXPIRATION_MS:-86400000}
+      - APP_MANAGER_EMAIL=${MANAGER_EMAIL}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes: 
+      - ./logs:/app/logs
+      - ./documents:/app/documents
+    depends_on:
+      nexus-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nexus-frontend:
+    build:
+      context: ./frontend
+    container_name: nexus_frontend
+    environment:
+      - VITE_API_URL=${VITE_API_URL}
+    ports:
+      - "5173:80"
+    depends_on:
+      - nexus-backend
+    restart: unless-stopped
+
+volumes:
+  nexus_pgdata:

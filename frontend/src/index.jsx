@@ -50,5 +50,5 @@ export const Pages = {
     EditarUnidade,
     DetalhesUnidade,
     DetalhesTitulo
-   
+
 }

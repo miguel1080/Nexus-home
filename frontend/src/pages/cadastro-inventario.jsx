@@ -5,26 +5,24 @@ import { useNavigate } from "react-router-dom"
 import Input from "../components/input"
 import NavBar from "../components/navbar"
 import TituloInput from "../components/titulo_input"
-import Api from "../api"
+import { createInventory } from "../services/inventories"
+import { adaptInventoryToBackend } from "../services/adapters"
 
 export default function CadastroInventario() {
-    
+
     const { register, handleSubmit, reset } = useForm()
     const navigate = useNavigate()
 
-  
-    function cadastrarInventario(data) {
-        const dados = {
-            name: data.name,
-            type: data.type
-        }
 
-        Api.post('/inventarios', dados)
+    function cadastrarInventario(data) {
+        const payload = adaptInventoryToBackend(data)
+
+        createInventory(payload)
             .then(res => {
                 console.log("Inventário criado:", res.data)
                 alert("Inventário cadastrado com sucesso!")
                 reset()
-                navigate('/inventario') 
+                navigate('/inventario')
             })
             .catch(err => {
                 console.error("Erro ao cadastrar inventário:", err)

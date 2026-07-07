@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { getDependent, getEmployee, getResident } from "../services/people";
+import { formatCurrency, formatDateBR } from "../utils/format";
+import {
+  adaptDependentResponse,
+  adaptEmployeeResponse,
+  adaptResidentResponse,
+} from "../services/adapters";
 
 const urlMap = {
   resident: "residents",
@@ -11,13 +17,18 @@ const urlMap = {
   dependent: "dependents",
 };
 
+function adaptByType(tipo, data) {
+  if (tipo === "resident") return adaptResidentResponse(data);
+  if (tipo === "employee") return adaptEmployeeResponse(data);
+  return adaptDependentResponse(data);
+}
+
 function DetalheLinha({ label, valor }) {
-  if (typeof valor === 'number' && label.toLowerCase().includes('salário')) {
-      valor = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+  if (typeof valor === "number" && label.toLowerCase().includes("salário")) {
+    valor = formatCurrency(valor);
   }
-  if (label.toLowerCase().includes('data')) {
-      const data = valor ? valor.split("T")[0].split('-') : null;
-      valor = data ? `${data[2]}/${data[1]}/${data[0]}` : "Não informado";
+  if (label.toLowerCase().includes("data")) {
+    valor = formatDateBR(valor);
   }
   return (
     <div className="mb-4">
@@ -42,9 +53,15 @@ export default function DetalhesPessoa() {
     }
 
     
-    Api.get(`/${endpoint}/${id}`) 
-      .then((res) => {
-        setPessoa(res.data);
+    const request = endpoint === "residents"
+      ? getResident(id)
+      : endpoint === "employees"
+        ? getEmployee(id)
+        : getDependent(id);
+
+    request
+      .then((data) => {
+        setPessoa(adaptByType(tipo, data));
         setCarregando(false);
       })
       .catch((err) => {

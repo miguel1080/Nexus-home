@@ -5,27 +5,25 @@ import { useNavigate } from "react-router-dom";
 import NavBar from "../components/navbar";
 import Input from "../components/input";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import { createTitle } from "../services/titles";
+import { adaptTitleToBackend } from "../services/adapters";
 
 export function CadastroTitulo() {
   const { register, handleSubmit, reset } = useForm();
   const navigate = useNavigate();
 
   function onSubmit(data) {
-    const dados = {
-      value: parseFloat(data.value),
-      description: data.description,
-      vality: data.vality,
-      situation: data.situation,
-      type: data.type,
-    };
-    Api.post("/titles", dados)
+    const payload = adaptTitleToBackend(data);
+    createTitle(payload)
       .then(() => {
         alert("Título cadastrado com sucesso!");
         reset();
         navigate("/titulos");
       })
-      .catch(() => alert("Erro ao cadastrar título."));
+      .catch((err) => {
+        console.error("Erro ao cadastrar título:", err);
+        alert("Erro ao cadastrar título.");
+      });
   }
 
   return (

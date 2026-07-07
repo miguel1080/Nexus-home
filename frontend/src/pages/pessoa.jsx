@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { deletePerson, listDependents, listEmployees, listResidents } from "../services/people";
+import { formatCurrency } from "../utils/format";
+import {
+  adaptDependentResponse,
+  adaptEmployeeResponse,
+  adaptResidentResponse,
+} from "../services/adapters";
 
 
 function PessoasList({ titulo, pessoas, tipo, selecionado, setSelecionado }) {
@@ -32,7 +38,9 @@ function PessoasList({ titulo, pessoas, tipo, selecionado, setSelecionado }) {
             >
               <p className="font-semibold">{pessoa.person.name}</p>
               <p className="text-sm text-gray-600">
-                {pessoa.function || pessoa.classification}
+                {pessoa.function
+                  ? `${pessoa.function} - ${formatCurrency(pessoa.wage)}`
+                  : pessoa.classification}
               </p>
             </li>
           ))
@@ -61,15 +69,20 @@ export default function Pessoa() {
 
   function buscarTudo() {
     Promise.all([
-      
-      Api.get("/residents"),
-      Api.get("/dependents"),
-      Api.get("/employees"),
+      listResidents(),
+      listDependents(),
+      listEmployees(),
     ])
       .then(([resResidents, resDependents, resEmployees]) => {
-        setResidents(resResidents.data);
-        setDependents(resDependents.data);
-        setEmployees(resEmployees.data);
+        setResidents(
+          (Array.isArray(resResidents) ? resResidents : resResidents?.content || []).map(adaptResidentResponse)
+        );
+        setDependents(
+          (Array.isArray(resDependents) ? resDependents : resDependents?.content || []).map(adaptDependentResponse)
+        );
+        setEmployees(
+          (Array.isArray(resEmployees) ? resEmployees : resEmployees?.content || []).map(adaptEmployeeResponse)
+        );
       })
       .catch((err) => {
         console.error("Erro ao buscar dados de pessoas:", err);
@@ -135,7 +148,7 @@ export default function Pessoa() {
     if (
       window.confirm("Tem certeza que deseja excluir esta pessoa? Esta ação é permanente.")
     ) {
-      Api.delete(`/people/${selecionado.personId}`)
+      deletePerson(selecionado.personId)
         .then(() => {
           alert("Pessoa excluída com sucesso!");
           setSelecionado({ tipo: null, id: null, personId: null });

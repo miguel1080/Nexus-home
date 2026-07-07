@@ -15,7 +15,8 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import Api from "../api"; 
+import { loadDashboard } from "../services/dashboard";
+import { formatCurrency } from "../utils/format"; 
 
 
 
@@ -40,7 +41,6 @@ function ChartContainer({ titulo, children }) {
   );
 }
 
-
 export default function Inicio() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -61,62 +61,8 @@ export default function Inicio() {
     async function fetchDashboardData() {
       setLoading(true);
       try {
-        const [
-          resResidents,
-          resOccurrences,
-          resTitles,
-          resUnits,
-          resItems,
-        ] = await Promise.all([
-          Api.get("/residents"),
-          Api.get("/ocorrencias"),
-          Api.get("/titles"),
-          Api.get("/units"),
-          Api.get("/inventarios/itens/all"),
-        ]);
-
-       
-        const totalResidentes = resResidents.data.length;
-        const ocorrenciasAbertas = resOccurrences.data.length;
-        const aReceber = resTitles.data.filter(t => t.situation === "A_RECEBER").reduce((sum, t) => sum + t.value, 0);
-        const aPagar = resTitles.data.filter(t => t.situation === "A_PAGAR").reduce((sum, t) => sum + t.value, 0);
-        const ocorrenciasPorTipo = [
-          { name: "Leve", value: resOccurrences.data.filter(o => o.type === "LEVE").length },
-          { name: "Grave", value: resOccurrences.data.filter(o => o.type === "GRAVE").length },
-          { name: "Crítica", value: resOccurrences.data.filter(o => o.type === "CRITICA").length },
-        ].filter(item => item.value > 0);
-        const unidadesMap = new Map();
-        resUnits.data.forEach(u => {
-          unidadesMap.set(u.situation, (unidadesMap.get(u.situation) || 0) + 1);
-        });
-        const unidadesPorSituacao = Array.from(unidadesMap, ([name, value]) => ({ name, value }));
-        const alertasInventario = resItems.data
-          .filter(i => i.situation === "AVARIADO" || i.situation === "EM_MANUTENÇÃO" || i.situation === "RUIM");
-
-       
-        const despesasMap = new Map();
-        resTitles.data
-          .filter(t => t.situation === "PAGO") 
-          .forEach(t => {
-            
-            const tipo = t.type; 
-            const valorAtual = despesasMap.get(tipo) || 0;
-            despesasMap.set(tipo, valorAtual + t.value);
-          });
-        
-        const despesasPorTipo = Array.from(despesasMap, ([name, value]) => ({ name, value }));
-        
-
-        setStats({
-          totalResidentes,
-          ocorrenciasAbertas,
-          aReceber,
-          aPagar,
-          ocorrenciasPorTipo,
-          unidadesPorSituacao,
-          alertasInventario,
-          despesasPorTipo, 
-        });
+        const dashboard = await loadDashboard();
+        setStats(dashboard);
 
       } catch (error) {
         console.error("Falha ao carregar dados do dashboard:", error);
@@ -146,8 +92,8 @@ export default function Inicio() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <KpiCard titulo="Total de Residentes" valor={stats.totalResidentes} emoji="🏠"/>
                 <KpiCard titulo="Ocorrências Abertas" valor={stats.ocorrenciasAbertas} emoji="⚠️"/>
-                <KpiCard titulo="Contas a Receber (Mês)" valor={`R$ ${stats.aReceber.toFixed(2)}`} emoji="💰"/>
-                <KpiCard titulo="Contas a Pagar (Mês)" valor={`R$ ${stats.aPagar.toFixed(2)}`} emoji="💸"/>
+                <KpiCard titulo="Contas a Receber (Mês)" valor={formatCurrency(stats.aReceber)} emoji="💰"/>
+                <KpiCard titulo="Contas a Pagar (Mês)" valor={formatCurrency(stats.aPagar)} emoji="💸"/>
               </div>
 
              
@@ -192,7 +138,7 @@ export default function Inicio() {
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="name" />
                         <YAxis />
-                        <Tooltip formatter={(value) => `R$ ${value.toFixed(2)}`} />
+                        <Tooltip formatter={(value) => formatCurrency(value)} />
                         <Legend />
                         <Bar dataKey="value" name="Total Pago" fill="#FF8042" />
                       </BarChart>

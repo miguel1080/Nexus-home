@@ -5,7 +5,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/navbar";
 import Input from "../components/input";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import { getTitle, updateTitle } from "../services/titles";
+import { adaptTitleToBackend, adaptTitleToForm } from "../services/adapters";
 
 export function EditarTitulo() {
   const { register, handleSubmit, reset } = useForm();
@@ -13,8 +14,8 @@ export function EditarTitulo() {
   const { id } = useParams();
 
   useEffect(() => {
-    Api.get(`/titles/${id}`)
-      .then((res) => reset(res.data))
+    getTitle(id)
+      .then((data) => reset(adaptTitleToForm(data)))
       .catch(() => {
         alert("Erro ao carregar título.");
         navigate("/titulos");
@@ -22,19 +23,16 @@ export function EditarTitulo() {
   }, [id, reset, navigate]);
 
   function onSubmit(data) {
-    const dados = {
-      value: parseFloat(data.value),
-      description: data.description,
-      vality: data.vality,
-      situation: data.situation,
-      type: data.type,
-    };
-    Api.put(`/titles/${id}`, dados)
+    const payload = adaptTitleToBackend(data);
+    updateTitle(id, payload)
       .then(() => {
         alert("Título atualizado com sucesso!");
         navigate("/titulos");
       })
-      .catch(() => alert("Erro ao atualizar título."));
+      .catch((err) => {
+        console.error("Erro ao atualizar título:", err);
+        alert("Erro ao atualizar título.");
+      });
   }
 
   return (

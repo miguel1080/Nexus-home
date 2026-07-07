@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/gestcondominio}
+    username: ${SPRING_DATASOURCE_USERNAME:gestcondominio}
+    password: ${SPRING_DATASOURCE_PASSWORD:gestcondominio}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:25}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+server:
+  port: 8080
+app:
+  admin:
+    email: ${ADMIN_EMAIL:admin@nexushome.com}
+    password: ${ADMIN_PASSWORD:admin123}
+  security:
+    manager-password: ${MANAGER_PASSWORD:manager123}
+    billing-password: ${BILLING_PASSWORD:billing123}
+  jwt:
+    secret: ${JWT_SECRET:gestcondominio-secret-key-change-in-production}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  storage:
+    base-path: ${STORAGE_BASE_PATH:logs/documents}

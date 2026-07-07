@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { getOccurrence } from "../services/occurrences";
+import { formatDateBR } from "../utils/format";
+import { adaptOccurrenceResponse } from "../services/adapters";
 
 
 function DetalheLinha({ label, valor }) {
@@ -15,15 +17,6 @@ function DetalheLinha({ label, valor }) {
 }
 
 
-function formatarData(dataString) {
-
-  const data = dataString.split("T")[0];
-  
-
-  const [ano, mes, dia] = data.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
 export default function DetalhesOcorrencia() {
   
   const [ocorrencia, setOcorrencia] = useState(null);
@@ -32,14 +25,14 @@ export default function DetalhesOcorrencia() {
 
 
   useEffect(() => {
-    Api.get(`/ocorrencias/${id}`)
-      .then((res) => {
-        setOcorrencia(res.data); 
+    getOccurrence(id)
+      .then((data) => {
+        setOcorrencia(adaptOccurrenceResponse(data));
       })
       .catch((err) => {
         console.error("Erro ao buscar detalhes da ocorrência:", err);
         alert("Não foi possível carregar os detalhes.");
-        navigate("/ocorrencia"); 
+        navigate("/ocorrencia");
       });
   }, [id, navigate]);
 
@@ -75,7 +68,7 @@ export default function DetalhesOcorrencia() {
           />
           <DetalheLinha
             label="Data da Ocorrência"
-            valor={formatarData(ocorrencia.vality)}
+            valor={formatDateBR(ocorrencia.vality)}
           />
         
 

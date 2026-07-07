@@ -5,7 +5,20 @@ import { useState, useEffect } from "react";
 import Input from "../components/input";
 import NavBar from "../components/navbar";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import {
+  createDependent,
+  createEmployee,
+  createPerson,
+  createResident,
+  listResidents,
+} from "../services/people";
+import {
+  adaptDependentToBackend,
+  adaptEmployeeToBackend,
+  adaptPersonToBackend,
+  adaptResidentResponse,
+  adaptResidentToBackend,
+} from "../services/adapters";
 
 export default function CadastroPessoa() {
   const { register, handleSubmit, reset } = useForm();
@@ -15,10 +28,9 @@ export default function CadastroPessoa() {
   const [carregando, setCarregando] = useState(false);
 
   useEffect(() => {
-  
-    Api.get("/residents")
-      .then((res) => {
-        setResidentes(res.data);
+    listResidents()
+      .then((data) => {
+        setResidentes(data.map(adaptResidentResponse));
       })
       .catch((err) => {
         console.error("Erro ao buscar residentes:", err);
@@ -28,50 +40,29 @@ export default function CadastroPessoa() {
 
   async function onSubmit(data) {
     setCarregando(true);
-    
-    const dadosPessoa = {
-      name: data.name,
-      date: data.date,
-      cpf: data.cpf,
-      email: data.email,
-    };
+
+    const dadosPessoa = adaptPersonToBackend(data);
 
     try {
-      
-      const responsePessoa = await Api.post("/people", dadosPessoa);
-      const pessoaCriada = responsePessoa.data;
+
+      const pessoaCriada = await createPerson(dadosPessoa);
 
       if (tipoPessoa === "Residente") {
-        const dadosResidente = { person: { id: pessoaCriada.id } };
-        
-        await Api.post("/residents", dadosResidente);
-      } 
-      
+        await createResident(adaptResidentToBackend(pessoaCriada.id));
+      }
+
       else if (tipoPessoa === "Funcionario") {
-        const dadosFuncionario = {
-          person: { id: pessoaCriada.id },
-          wage: parseFloat(data.wage),
-          function: data.function,
-          description: data.description,
-        };
-       
-        await Api.post("/employees", dadosFuncionario);
-      } 
-      
+        await createEmployee(adaptEmployeeToBackend(pessoaCriada.id, data));
+      }
+
       else if (tipoPessoa === "Dependente") {
-        const dadosDependente = {
-          person: { id: pessoaCriada.id },
-          resident: { id: parseInt(data.residentId) },
-          classification: data.classification,
-        };
-       
-        await Api.post("/dependents", dadosDependente);
+        await createDependent(adaptDependentToBackend(pessoaCriada.id, data));
       }
 
       alert("Pessoa cadastrada com sucesso!");
       reset();
       navigate("/pessoa");
-    
+
     } catch (err) {
       console.error("Erro ao cadastrar pessoa:", err);
       alert("Erro ao cadastrar pessoa. Verifique os dados e tente novamente.");

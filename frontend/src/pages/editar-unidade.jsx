@@ -5,7 +5,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/navbar";
 import Input from "../components/input";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import { getUnit, updateUnit } from "../services/units";
+import { listResidents } from "../services/people";
+import {
+  adaptResidentResponse,
+  adaptUnitResponse,
+  adaptUnitToBackend,
+  adaptUnitToForm,
+} from "../services/adapters";
 
 export function EditarUnidade() {
   const { register, handleSubmit, reset } = useForm();
@@ -14,20 +21,14 @@ export function EditarUnidade() {
   const [residentes, setResidentes] = useState([]);
 
   useEffect(() => {
-    
-    Api.get("/residents")
-      .then((res) => setResidentes(res.data))
+    listResidents()
+      .then((data) => setResidentes(data.map(adaptResidentResponse)))
       .catch((err) => console.error("Erro ao buscar residentes:", err));
 
-    
-    Api.get(`/units/${id}`)
-      .then((res) => {
-       
-        const dadosFormatados = {
-          ...res.data,
-          resident: res.data.resident ? res.data.resident.id : "",
-        };
-        reset(dadosFormatados);
+    getUnit(id)
+      .then((raw) => {
+        const data = adaptUnitToForm(adaptUnitResponse(raw));
+        reset(data);
       })
       .catch(() => {
         alert("Erro ao carregar unidade.");
@@ -44,22 +45,17 @@ export function EditarUnidade() {
       return;
     }
 
-    const dados = {
-      num: parseInt(data.num),
-      street: data.street,
-      block: data.block,
-      situation: data.situation,
-     
-      resident: data.resident ? { id: parseInt(data.resident) } : null,
-    };
+    const payload = adaptUnitToBackend(data);
 
-   
-    Api.put(`/units/${id}`, dados)
+    updateUnit(id, payload)
       .then(() => {
         alert("Unidade atualizada com sucesso!");
         navigate("/unidade");
       })
-      .catch(() => alert("Erro ao atualizar unidade."));
+      .catch((err) => {
+        console.error("Erro ao atualizar unidade:", err);
+        alert("Erro ao atualizar unidade.");
+      });
   }
 
   return (

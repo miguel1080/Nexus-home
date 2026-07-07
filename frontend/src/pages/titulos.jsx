@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { deleteTitle, listTitles } from "../services/titles";
+import { formatCurrency, formatDateBR } from "../utils/format";
+import { adaptTitleResponse } from "../services/adapters";
 
 export default function Titulos() {
   const [titulos, setTitulos] = useState([]);
@@ -13,9 +15,11 @@ export default function Titulos() {
   }, []);
 
   function buscarTitulos() {
-    
-    Api.get("/titles")
-      .then((res) => setTitulos(res.data))
+    listTitles()
+      .then((data) => {
+        const lista = Array.isArray(data) ? data : data?.content || [];
+        setTitulos(lista.map(adaptTitleResponse));
+      })
       .catch((err) => console.error("Erro ao buscar títulos:", err));
   }
 
@@ -27,7 +31,7 @@ export default function Titulos() {
     const tituloSelecionado = titulos.find((t) => t.id === selecionadoId);
     if (window.confirm(`Excluir o título '${tituloSelecionado?.description}'?`)) {
       
-      Api.delete(`/titles/${selecionadoId}`)
+      deleteTitle(selecionadoId)
         .then(() => {
           alert("Título excluído com sucesso!");
           setSelecionadoId(null);
@@ -56,12 +60,6 @@ export default function Titulos() {
   }
   
   
-  function formatarData(dataString) {
-    if (!dataString) return "-";
-    const data = dataString.split("T")[0].split('-');
-    return `${data[2]}/${data[1]}/${data[0]}`;
-  }
-
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#f1fdff]">
       <NavBar />
@@ -139,9 +137,9 @@ export default function Titulos() {
                       }`}
                     >
                       <td className="p-3">{t.description}</td>
-                      <td className="p-3">R$ {t.value.toFixed(2)}</td>
-                     
-                      <td className="p-3">{formatarData(t.vality)}</td>
+                      <td className="p-3">{formatCurrency(t.value)}</td>
+
+                      <td className="p-3">{formatDateBR(t.vality)}</td>
                       <td className="p-3">{t.situation}</td>
                       <td className="p-3">{t.type}</td>
                     </tr>

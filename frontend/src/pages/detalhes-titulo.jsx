@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { getTitle } from "../services/titles";
+import { formatCurrency, formatDateBR } from "../utils/format";
+import { adaptTitleResponse } from "../services/adapters";
 
 
 function DetalheLinha({ label, valor }) {
@@ -16,13 +18,6 @@ function DetalheLinha({ label, valor }) {
 }
 
 
-function formatarData(dataString) {
-  if (!dataString) return "Não informada";
-  const data = dataString.split("T")[0].split('-');
-  return `${data[2]}/${data[1]}/${data[0]}`;
-}
-
-
 export default function DetalhesTitulo() {
   const [titulo, setTitulo] = useState(null);
   const navigate = useNavigate();
@@ -30,10 +25,9 @@ export default function DetalhesTitulo() {
 
   
   useEffect(() => {
-   
-    Api.get(`/titles/${id}`)
-      .then((res) => {
-        setTitulo(res.data);
+    getTitle(id)
+      .then((data) => {
+        setTitulo(adaptTitleResponse(data));
       })
       .catch((err) => {
         console.error("Erro ao buscar detalhes do título:", err);
@@ -55,12 +49,6 @@ export default function DetalhesTitulo() {
   }
 
 
-  const valorFormatado = new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-    }).format(titulo.value || 0);
-
-
   return (
     <div className="h-screen w-full flex flex-col bg-[#f1fdff]">
       <NavBar />
@@ -73,8 +61,8 @@ export default function DetalhesTitulo() {
        
           <DetalheLinha label="Descrição" valor={titulo.description} />
           <div className="grid grid-cols-2 gap-6">
-            <DetalheLinha label="Valor" valor={valorFormatado} />
-            <DetalheLinha label="Data de Vencimento" valor={formatarData(titulo.vality)} />
+            <DetalheLinha label="Valor" valor={formatCurrency(titulo.value)} />
+            <DetalheLinha label="Data de Vencimento" valor={formatDateBR(titulo.vality)} />
           </div>
           <div className="grid grid-cols-2 gap-6">
             <DetalheLinha label="Situação" valor={titulo.situation} />

@@ -5,54 +5,42 @@ import { useEffect } from "react";
 import Input from "../components/input";
 import NavBar from "../components/navbar";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
-
-
-function formatarData(dataString) {
-  if (!dataString) return "";
- 
-  return dataString.split("T")[0];
-}
+import { getOccurrence, updateOccurrence } from "../services/occurrences";
+import { formatDateISO } from "../utils/format";
+import { adaptOccurrenceResponse, adaptOccurrenceToBackend } from "../services/adapters";
 
 export default function EditarOcorrencia() {
   const { register, handleSubmit, reset } = useForm();
   const navigate = useNavigate();
-  
+
   const { id } = useParams();
 
-  
+
   useEffect(() => {
-    Api.get(`/ocorrencias/${id}`)
-      .then((res) => {
-        
+    getOccurrence(id)
+      .then((data) => {
+        const adapted = adaptOccurrenceResponse(data);
         const dadosFormatados = {
-          ...res.data,
-          vality: formatarData(res.data.vality),
+          ...adapted,
+          vality: formatDateISO(adapted.vality),
         };
-        reset(dadosFormatados); 
+        reset(dadosFormatados);
       })
       .catch((err) => {
         console.error("Erro ao buscar dados da ocorrência:", err);
         alert("Não foi possível carregar a ocorrência para edição.");
-        navigate("/ocorrencia"); 
+        navigate("/ocorrencia");
       });
-  }, [id, reset, navigate]); 
+  }, [id, reset, navigate]);
 
-  
+
   function atualizarOcorrencia(data) {
-    const dados = {
-      name: data.name,
-      description: data.description,
-      type: data.type, 
-      vality: data.vality,
-    };
+    const payload = adaptOccurrenceToBackend(data);
 
-    
-    Api.put(`/ocorrencias/${id}`, dados)
-      .then((res) => {
+    updateOccurrence(id, payload)
+      .then(() => {
         alert("Ocorrência atualizada com sucesso!");
-       
-        window.location.href = "/ocorrencia";
+        navigate("/ocorrencia");
       })
       .catch((err) => {
         console.error("Erro ao atualizar ocorrência:", err);

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import NavBar from "../components/navbar"
-import Api from "../api"
+import { getInventoryItem } from "../services/inventories"
+import { formatCurrency } from "../utils/format"
+import { adaptInventoryItemResponse } from "../services/adapters"
 
 
 function DetalheLinha({ label, valor }) {
@@ -25,22 +27,16 @@ export default function DetalhesItem() {
 
    
     useEffect(() => {
-        Api.get(`/inventarios/itens/${itemId}`)
-            .then(res => {
-                setItem(res.data) 
+        getInventoryItem(itemId)
+            .then(data => {
+                setItem(adaptInventoryItemResponse(data))
             })
             .catch(err => {
                 console.error("Erro ao buscar detalhes do item:", err)
                 alert("Não foi possível carregar os detalhes do item.")
                 navigate(-1)
             })
-    }, [itemId, navigate]) 
-
-    
-    const valorFormatado = new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-    }).format(item?.value || 0);
+    }, [itemId, navigate])
 
     
     if (!item) {
@@ -72,20 +68,19 @@ export default function DetalhesItem() {
                     
                     <div className="grid grid-cols-2 gap-6">
                         <DetalheLinha label="Quantidade" valor={item.quantity} />
-                        <DetalheLinha label="Valor Unitário" valor={valorFormatado} />
+                        <DetalheLinha label="Valor Unitário" valor={formatCurrency(item.value)} />
                     </div>
                     
                     <DetalheLinha label="Situação" valor={item.situation} />
                     
                   
                     <div className="flex justify-end gap-4 mt-8">
-                         <button 
-                            type="button" 
-                            
-                            onClick={() => navigate(`/inventario/${item.inventory.id}/itens`)} 
-                            className="h-10 w-40 bg-gray-400 rounded-lg text-white font-bold cursor-pointer hover:bg-gray-500"
+                        <button 
+                          type="button" 
+                          onClick={() => navigate(`/inventario/${item.inventory.id}/itens`)} 
+                          className="h-10 w-40 bg-gray-400 rounded-lg text-white font-bold cursor-pointer hover:bg-gray-500"
                         >
-                            Voltar
+                          Voltar
                         </button>
                     </div>
                 </div>

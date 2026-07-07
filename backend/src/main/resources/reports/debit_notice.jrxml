@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+    name="debit_notice" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20"
+    rightMargin="20" topMargin="20" bottomMargin="20">
+    <parameter name="TITLE" class="java.lang.String" />
+    <field name="debitNoticeId" class="java.lang.Long" />
+    <field name="unitCode" class="java.lang.String" />
+    <field name="month" class="java.lang.Integer" />
+    <field name="amountCents" class="java.lang.Integer" />
+    <field name="totalDebtCents" class="java.lang.Integer" />
+    <field name="issueDate" class="java.time.LocalDate" />
+    <field name="dueDate" class="java.time.LocalDate" />
+    <field name="description" class="java.lang.String" />
+    <field name="settled" class="java.lang.Boolean" />
+    <title>
+        <band height="30">
+            <textField>
+                <reportElement x="0" y="0" width="555" height="30" />
+                <textFieldExpression><![CDATA[$P{TITLE}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+    <detail>
+        <band height="150">
+            <textField>
+                <reportElement x="0" y="0" width="100" height="20" />
+                <text><![CDATA[Unidade:]]></text>
+            </textField>
+            <textField>
+                <reportElement x="100" y="0" width="200" height="20" />
+                <textFieldExpression><![CDATA[$F{unitCode}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="20" width="100" height="20" />
+                <text><![CDATA[Mes:]]></text>
+            </textField>
+            <textField>
+                <reportElement x="100" y="20" width="100" height="20" />
+                <textFieldExpression><![CDATA[$F{month}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="40" width="100" height="20" />
+                <text><![CDATA[Valor (centavos):]]></text>
+            </textField>
+            <textField>
+                <reportElement x="100" y="40" width="100" height="20" />
+                <textFieldExpression><![CDATA[$F{amountCents}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="60" width="100" height="20" />
+                <text><![CDATA[Divida Total:]]></text>
+            </textField>
+            <textField>
+                <reportElement x="100" y="60" width="100" height="20" />
+                <textFieldExpression><![CDATA[$F{totalDebtCents}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="80" width="100" height="20" />
+                <text><![CDATA[Emissao:]]></text>
+            </textField>
+            <textField>
+                <reportElement x="100" y="80" width="100" height="20" />
+                <textFieldExpression><![CDATA[$F{issueDate}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="100" width="100" height="20" />
+                <text><![CDATA[Vencimento:]]></text>
+            </textField>
+            <textField>
+                <reportElement x="100" y="100" width="100" height="20" />
+                <textFieldExpression><![CDATA[$F{dueDate}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="120" width="555" height="20" />
+                <textFieldExpression><![CDATA[$F{description}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

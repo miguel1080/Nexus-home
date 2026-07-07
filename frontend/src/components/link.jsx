@@ -1,8 +1,14 @@
-export default function Link( {children,url} ){
+import { NavLink } from "react-router-dom";
 
+export default function Link({ children, url }) {
     return(
-        <a href={url} className="text-white font-bold">{children}</a>
-
+        <NavLink
+          to={url}
+          className={({ isActive }) =>
+            `text-white font-bold ${isActive ? "underline underline-offset-4" : ""}`
+          }
+        >
+          {children}
+        </NavLink>
     )
-    
 }

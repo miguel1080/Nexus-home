@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "../components/navbar";
-import Api from "../api";
+import { deleteUnit, listUnits } from "../services/units";
+import { adaptUnitResponse } from "../services/adapters";
 
 
 function UnitBlockList({ titulo, unidades, selecionadoId, setSelecionadoId }) {
@@ -49,14 +50,13 @@ export default function Unidades() {
     buscarUnidades();
   }, []);
 
-  function buscarUnidades() {
-   
-    Api.get("/units")
-      .then((res) => {
-        
-        setUnidadesBlocoA(res.data.filter(u => u.block === "BLOCO_A"));
-        setUnidadesBlocoB(res.data.filter(u => u.block === "BLOCO_B"));
-        setUnidadesBlocoC(res.data.filter(u => u.block === "BLOCO_C"));
+    function buscarUnidades() {
+    listUnits()
+      .then((data) => {
+        const unidades = (Array.isArray(data) ? data : data?.content || []).map(adaptUnitResponse);
+        setUnidadesBlocoA(unidades.filter(u => u.block === "BLOCO_A"));
+        setUnidadesBlocoB(unidades.filter(u => u.block === "BLOCO_B"));
+        setUnidadesBlocoC(unidades.filter(u => u.block === "BLOCO_C"));
       })
       .catch((err) => console.error("Erro ao buscar unidades:", err));
   }
@@ -68,7 +68,7 @@ export default function Unidades() {
     }
     if (window.confirm(`Excluir a unidade selecionada (ID: ${selecionadoId})?`)) {
      
-      Api.delete(`/units/${selecionadoId}`)
+      deleteUnit(selecionadoId)
         .then(() => {
           alert("Unidade excluída com sucesso!");
           setSelecionadoId(null);

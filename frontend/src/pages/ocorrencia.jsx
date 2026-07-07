@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import NavBar from "../components/navbar"
-import Api from "../api"
+import { deleteOccurrence, listOccurrences } from "../services/occurrences"
+import { adaptOccurrenceResponse } from "../services/adapters"
 
 export default function Ocorrencias() {
     const [ocorrencias, setOcorrencias] = useState([])
@@ -15,9 +16,11 @@ export default function Ocorrencias() {
     }, [])
 
     function buscarOcorrencias() {
-      
-        Api.get('/ocorrencias') 
-            .then(res => setOcorrencias(res.data))
+        listOccurrences()
+            .then(data => {
+                const lista = Array.isArray(data) ? data : data?.content || [];
+                setOcorrencias(lista.map(adaptOccurrenceResponse))
+            })
             .catch(err => {
                 console.error("Erro ao buscar ocorrências:", err)
                 setOcorrencias([])
@@ -32,7 +35,7 @@ export default function Ocorrencias() {
 
         if (window.confirm("Tem certeza que deseja excluir esta ocorrência?")) {
           
-            Api.delete(`/ocorrencias/${selecionadoId}`)
+            deleteOccurrence(selecionadoId)
                 .then(() => {
                     alert("Ocorrência excluída com sucesso!")
                     setSelecionadoId(null)

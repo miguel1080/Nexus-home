@@ -1,49 +1,45 @@
 
 import { useForm } from "react-hook-form"
 
-import { useNavigate, useParams } from "react-router-dom" 
-import { useEffect } from "react" 
+import { useNavigate, useParams } from "react-router-dom"
+import { useEffect } from "react"
 import Input from "../components/input"
 import NavBar from "../components/navbar"
 import TituloInput from "../components/titulo_input"
-import Api from "../api"
+import { getInventory, updateInventory } from "../services/inventories"
+import { adaptInventoryResponse, adaptInventoryToBackend } from "../services/adapters"
 
 export default function EditarInventario() {
-    
-    
+
+
     const { register, handleSubmit, reset } = useForm()
     const navigate = useNavigate()
-    const { id } = useParams() 
+    const { id } = useParams()
 
-    
+
     useEffect(() => {
-        
-        Api.get(`/inventarios/${id}`)
-            .then(res => {
-                
-                reset(res.data) 
+        getInventory(id)
+            .then(data => {
+                reset(adaptInventoryResponse(data))
             })
             .catch(err => {
                 console.error("Erro ao buscar dados do inventário:", err)
                 alert("Não foi possível carregar os dados para edição.")
-                navigate('/inventario') 
+                navigate('/inventario')
             })
-    }, [id, reset, navigate]) 
+    }, [id, reset, navigate])
 
-   
+
     function atualizarInventario(data) {
 
-        const dados = {
-            name: data.name,
-            type: data.type
-        }
+        const payload = adaptInventoryToBackend(data)
 
-        
-        Api.put(`/inventarios/${id}`, dados)
+
+        updateInventory(id, payload)
             .then(res => {
                 console.log("Inventário atualizado:", res.data)
                 alert("Inventário atualizado com sucesso!")
-                window.location.href = '/inventario';
+                navigate('/inventario');
             })
             .catch(err => {
                 console.error("Erro ao atualizar inventário:", err)

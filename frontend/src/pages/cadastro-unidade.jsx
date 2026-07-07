@@ -6,7 +6,9 @@ import { useNavigate } from "react-router-dom";
 import NavBar from "../components/navbar";
 import Input from "../components/input";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import { createUnit } from "../services/units";
+import { listResidents } from "../services/people";
+import { adaptResidentResponse, adaptUnitToBackend } from "../services/adapters";
 
 export function CadastroUnidade() {
   const { register, handleSubmit, reset } = useForm();
@@ -14,14 +16,13 @@ export function CadastroUnidade() {
   const [residentes, setResidentes] = useState([]);
 
   useEffect(() => {
-    
-    Api.get("/residents")
-      .then((res) => setResidentes(res.data))
+    listResidents()
+      .then((data) => setResidentes(data.map(adaptResidentResponse)))
       .catch((err) => console.error("Erro ao buscar residentes:", err));
   }, []);
 
   function onSubmit(data) {
-    
+
     if (
       (data.situation === "MORADIA" || data.situation === "RESIDENCIA") &&
       !data.resident
@@ -30,23 +31,18 @@ export function CadastroUnidade() {
       return;
     }
 
-    const dados = {
-      num: parseInt(data.num),
-      street: data.street,
-      block: data.block,
-      situation: data.situation,
-     
-      resident: data.resident ? { id: parseInt(data.resident) } : null,
-    };
+    const payload = adaptUnitToBackend(data);
 
-    
-    Api.post("/units", dados)
+    createUnit(payload)
       .then(() => {
         alert("Unidade cadastrada com sucesso!");
         reset();
-        navigate("/unidade"); 
+        navigate("/unidade");
       })
-      .catch(() => alert("Erro ao cadastrar unidade."));
+      .catch((err) => {
+        console.error("Erro ao cadastrar unidade:", err);
+        alert("Erro ao cadastrar unidade.");
+      });
   }
 
   return (

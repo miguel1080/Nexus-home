@@ -4,27 +4,22 @@ import { useNavigate } from "react-router-dom";
 import Input from "../components/input";
 import NavBar from "../components/navbar";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import { createOccurrence } from "../services/occurrences";
+import { adaptOccurrenceToBackend } from "../services/adapters";
 
 export default function CadastroOcorrencia() {
   const { register, handleSubmit, reset } = useForm();
   const navigate = useNavigate();
 
   function cadastrarOcorrencia(data) {
-   
-    const dados = {
-      name: data.name,
-      description: data.description,
-      type: data.type, 
-      vality: data.vality, 
-    };
 
- 
-    Api.post("/ocorrencias", dados)
-      .then((res) => {
+    const payload = adaptOccurrenceToBackend(data);
+
+    createOccurrence(payload)
+      .then(() => {
         alert("Ocorrência cadastrada com sucesso!");
         reset();
-        navigate("/ocorrencia"); 
+        navigate("/ocorrencia");
       })
       .catch((err) => {
         console.error("Erro ao cadastrar ocorrência:", err);

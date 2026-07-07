@@ -5,7 +5,24 @@ import { useState, useEffect } from "react";
 import Input from "../components/input";
 import NavBar from "../components/navbar";
 import TituloInput from "../components/titulo_input";
-import Api from "../api";
+import {
+  getDependent,
+  getEmployee,
+  getResident,
+  updateDependent,
+  updateEmployee,
+  updatePerson,
+  listResidents,
+} from "../services/people";
+import { formatDateISO, parseInteger } from "../utils/format";
+import {
+  adaptDependentResponse,
+  adaptDependentToBackend,
+  adaptEmployeeResponse,
+  adaptEmployeeToBackend,
+  adaptPersonToBackend,
+  adaptResidentResponse,
+} from "../services/adapters";
 
 const urlMap = {
   resident: "residents",
@@ -13,9 +30,10 @@ const urlMap = {
   dependent: "dependents",
 };
 
-function formatarData(dataString) {
-  if (!dataString) return "";
-  return dataString.split("T")[0];
+function adaptByType(tipo, data) {
+  if (tipo === "resident") return adaptResidentResponse(data);
+  if (tipo === "employee") return adaptEmployeeResponse(data);
+  return adaptDependentResponse(data);
 }
 
 export default function EditarPessoa() {
@@ -34,25 +52,26 @@ export default function EditarPessoa() {
       return;
     }
 
-  
     Promise.all([
-      Api.get(`/${endpoint}/${id}`), 
-      Api.get("/residents"),         
+      endpoint === "residents" ? getResident(id) : endpoint === "employees" ? getEmployee(id) : getDependent(id),
+      listResidents(),
     ])
-      .then(([resPessoa, resResidentes]) => {
-        const dadosPessoa = resPessoa.data;
-        setResidentes(resResidentes.data);
-        setPersonId(dadosPessoa.person.id);
+      .then(([rawPessoa, rawResidentes]) => {
+        const dadosPessoa = adaptByType(tipo, rawPessoa);
+        const dadosResidentes = (Array.isArray(rawResidentes) ? rawResidentes : rawResidentes?.content || []).map(adaptResidentResponse);
+
+        setResidentes(dadosResidentes);
+        setPersonId(dadosPessoa.person?.id);
         reset({
-          name: dadosPessoa.person.name,
-          cpf: dadosPessoa.person.cpf,
-          email: dadosPessoa.person.email,
-          date: formatarData(dadosPessoa.person.date),
+          name: dadosPessoa.person?.name,
+          cpf: dadosPessoa.person?.cpf,
+          email: dadosPessoa.person?.email,
+          date: formatDateISO(dadosPessoa.person?.date || dadosPessoa.person?.dateOfBirth),
           wage: dadosPessoa.wage,
           function: dadosPessoa.function,
           description: dadosPessoa.description,
           classification: dadosPessoa.classification,
-          residentId: dadosPessoa.resident?.id,
+          residentId: dadosPessoa.residentId ?? dadosPessoa.resident?.id,
         });
         setCarregando(false);
       })
@@ -65,35 +84,23 @@ export default function EditarPessoa() {
 
   async function onSubmit(data) {
     setCarregando(true);
-    const endpoint = urlMap[tipo];
 
     try {
-     
       const dadosPessoa = {
-        id: personId,
-        name: data.name,
-        date: data.date,
-        cpf: data.cpf,
-        email: data.email,
+        id: parseInteger(personId),
+        ...adaptPersonToBackend(data),
       };
-      const responsePessoa = await Api.put("/people", dadosPessoa);
-
-      let dadosRole = {
-        id: parseInt(id),
-        person: { id: responsePessoa.data.id },
-      };
+      const pessoaAtualizada = await updatePerson(dadosPessoa);
 
       if (tipo === "employee") {
-        dadosRole = { ...dadosRole, wage: parseFloat(data.wage), function: data.function, description: data.description };
+        await updateEmployee(parseInteger(id), adaptEmployeeToBackend(pessoaAtualizada.id, data));
       } else if (tipo === "dependent") {
-        dadosRole = { ...dadosRole, resident: { id: parseInt(data.residentId) }, classification: data.classification };
+        await updateDependent(parseInteger(id), adaptDependentToBackend(pessoaAtualizada.id, data));
       }
-      
-      await Api.put(`/${endpoint}`, dadosRole); 
 
       alert("Pessoa atualizada com sucesso!");
-      window.location.href = "/pessoa";
-    
+      navigate("/pessoa");
+
     } catch (err) {
       console.error("Erro ao atualizar pessoa:", err);
       alert("Erro ao atualizar pessoa. Verifique os dados.");

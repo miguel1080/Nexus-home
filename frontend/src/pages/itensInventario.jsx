@@ -1,30 +1,33 @@
 
 import { useEffect, useState } from "react"
 
-import { useNavigate, useParams } from "react-router-dom" 
+import { useNavigate, useParams } from "react-router-dom"
 import NavBar from "../components/navbar"
-import Api from "../api"
+import { deleteInventoryItem, listItemsByInventoryId } from "../services/inventories"
+import { adaptInventoryItemResponse } from "../services/adapters"
 
 export default function ItensInventario() {
     const [itens, setItens] = useState([])
     const [selecionadoId, setSelecionadoId] = useState(null)
     const navigate = useNavigate()
-    
-    
-    const { inventoryId } = useParams() 
 
-  
+
+    const { inventoryId } = useParams()
+
+
     useEffect(() => {
         buscarItens()
     }, [inventoryId])
 
     function buscarItens() {
-       
-        Api.get(`/inventarios/${inventoryId}/itens`)
-            .then(res => setItens(res.data))
+        listItemsByInventoryId(inventoryId)
+            .then(data => {
+                const lista = Array.isArray(data) ? data : data?.content || [];
+                setItens(lista.map(adaptInventoryItemResponse))
+            })
             .catch(err => {
                 console.error("Erro ao buscar itens:", err)
-                setItens([]) 
+                setItens([])
             })
     }
 
@@ -37,7 +40,7 @@ export default function ItensInventario() {
 
         if (window.confirm("Tem certeza que deseja excluir este item?")) {
             
-            Api.delete(`/inventarios/itens/${selecionadoId}`)
+            deleteInventoryItem(selecionadoId)
                 .then(() => {
                     alert("Item excluído com sucesso!")
                     setSelecionadoId(null) 
@@ -55,15 +58,6 @@ export default function ItensInventario() {
         navigate(`/inventario/${inventoryId}/itens/novo`)
     }
 
-    function handleEditar() {
-        if (!selecionadoId) {
-            alert("Por favor, selecione um item para editar.")
-            return
-        }
-       
-        navigate(`/itens/${selecionadoId}/editar`) 
-    }
-    
     function handleVerDetalhes() {
          if (!selecionadoId) {
             alert("Por favor, selecione um item para ver os detalhes.")
